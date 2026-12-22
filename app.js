@@ -14,6 +14,8 @@ function wire(form,output,remove=false){
   }
   const fields=remove?['token']:['role','format','pain','budget','note','email'];
   const body=Object.fromEntries(fields.map(id=>[id,val(id).trim()]));
+  // Keep the existing API budget vocabulary separate from display labels.
+  if(!remove)body.budget=({'Self-host only ($0)':'Self-host only · $0','$39-49':'$39–49','$79-99':'$79–99'})[body.budget]??body.budget;
   for(const control of form.elements)control.disabled=true;
   show(output,remove?'Deleting entry…':'Joining waitlist…');
   try{
@@ -69,28 +71,104 @@ const rules=[
 ];
 const marker='[Formula, check manually]';
 const key=q=>q===marker?'':q.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]+/gu,' ').trim();
-let matrix=[],limit=20;
+let matrix=[],limit=20,loadId=0;
+let coverage={total:0,read:0,tabDetails:[]};
+function filterRows({status,domain,tab,search='',duplicatesOnly=false}={}){
+ const term=search.trim().toLowerCase();
+ return matrix.filter(([sheet,,question,answer,evidence,state,bucket,dup])=>
+  (!status||state===status)&&(!domain||bucket===domain)&&(!tab||sheet===tab)&&
+  (!duplicatesOnly||dup==='Yes')&&(!term||[question,answer,evidence].some(v=>v.toLowerCase().includes(term))));
+}
+function node(tag,text,cls=''){
+ const item=document.createElement(tag);
+ item.className=cls;
+ item.textContent=text;
+ return item;
+}
+const tones={'Missing answer':'error','Missing evidence':'warn',[manual]:'formula',Verify:'ok'};
+const filters=['search','status','domain','tab','duplicates-only'];
+let evidenceTabs=new Set(),formulaAnswers=new Set();
 function review(){
- const matches=matrix.filter(r=>(!val('status')||r[5]===val('status'))&&(!val('domain')||r[6]===val('domain')));
- show('count',Math.min(limit,matches.length)+' of '+matches.length+' matching rows');
+ const matches=filterRows({status:val('status'),domain:val('domain'),tab:val('tab'),
+  search:val('search'),duplicatesOnly:el('duplicates-only').checked});
+ show('count','Showing '+Math.min(limit,matches.length)+' of '+matches.length+' rows');
  el('more').hidden=matches.length<=limit;
+ el('empty').hidden=matches.length!==0;
  el('rows').replaceChildren();
- for(const [sheet,line,q,,,status,domain,dup] of matches.slice(0,limit)){
+ for(const row of matches.slice(0,limit)){
+  const [sheet,line,q,a,e,status,domain,dup]=row;
   const tr=el('rows').insertRow();
-  for(const t of [sheet+' / '+line,q,domain,status])tr.insertCell().textContent=t;
-  if(dup==='Yes'){
-   const flag=document.createElement('strong');
-   flag.textContent='Cross-tab duplicate';
-   tr.lastChild.append(flag);
+  const source=tr.insertCell();
+  source.title=source.textContent=sheet+' · '+line;
+  const question=tr.insertCell();
+  question.textContent=q;
+  const preview=node('div','','preview');
+  for(const [label,value,fallback] of [
+   ['Answer',a,formulaAnswers.has(row)?'Formula cell':'Empty'],
+   ['Evidence',e,evidenceTabs.has(sheet)?'Missing':'No evidence column']
+  ]){
+   const item=node('span',label+': ');
+   item.append(value?value:node('em',fallback));
+   preview.append(item);
   }
+  question.append(preview);
+  tr.insertCell().textContent=domain;
+  const badges=tr.insertCell();
+  badges.append(node('span',status,'pill '+tones[status]));
+  if(dup==='Yes')badges.append(node('strong','Cross-tab duplicate','pill dup'));
  }
 }
-for(const [id,options] of [['status',['Missing answer','Missing evidence',manual,'Verify']],['domain',rules.map(r=>r[0])]]){
- for(const label of options)el(id).add(new Option(label));
- el(id).onchange=()=>{limit=20;review()};
+function resetFilters(){
+ for(const id of filters.slice(0,4))el(id).value='';
+ el('duplicates-only').checked=false;
+ limit=20;
+ review();
 }
+for(const label of Object.keys(tones))el('status').add(new Option(label));
+for(const [label] of rules)el('domain').add(new Option(label));
+for(const id of filters)el(id).oninput=()=>{limit=20;review()};
+el('reset').onclick=()=>{resetFilters();el('search').focus()};
 el('more').onclick=()=>{limit+=20;review()};
-function render(data,title){
+function summary(counts,duplicates){
+ const metrics=[
+  ['Questions',matrix.length,''],
+  ['Unanswered',matrix.filter(r=>r[5]==='Missing answer').length,'error'],
+  ['Missing evidence',matrix.filter(r=>r[5]==='Missing evidence').length,'warn'],
+  ['Cross-tab duplicates',duplicates,'dup'],
+  ['Formula reviews',matrix.filter(r=>r[5]===manual).length,'formula']
+ ];
+ el('stats').replaceChildren();
+ for(const [title,n,tone] of metrics){
+  const cell=node('div','',tone&&!n?'zero':tone);
+  cell.append(node('strong',n),title);
+  el('stats').append(cell);
+ }
+ el('tab').length=1;
+ el('tab-coverage').replaceChildren();
+ for(const {name,status,rows,hasEvidenceCol} of coverage.tabDetails){
+  const chip=node('li','',status);
+  const content=node('span',name+' · ');
+  if(status==='read'){
+   el('tab').add(new Option(name,name));
+   content.append('Read · '+rows+' rows · ',node('span',hasEvidenceCol?'Evidence col':'No evidence col',hasEvidenceCol?'':'muted'));
+  }else content.append(status==='skipped-hidden'?'Skipped (hidden)':'Skipped (no headers)');
+  chip.append(content);
+  el('tab-coverage').append(chip);
+ }
+ el('breakdown').replaceChildren();
+ for(const [domain,n] of counts){
+  const item=node('li',domain+' ');
+  item.append(node('b',n));
+  el('breakdown').append(item);
+ }
+}
+function render(data,title,report){
+ loadId++;
+ const sampleTabs=new Set(data.map(row=>row[0]));
+ coverage=report??{total:sampleTabs.size,read:sampleTabs.size,tabDetails:[...sampleTabs].map(name=>({
+  name,status:'read',rows:data.filter(row=>row[0]===name).length,hasEvidenceCol:true
+ }))};
+ evidenceTabs=new Set(coverage.tabDetails.filter(tab=>tab.hasEvidenceCol).map(tab=>tab.name));
  const tabs=new Map(),counts=new Map();
  for(const [sheet,,q] of data){
   const k=key(q);
@@ -99,22 +177,55 @@ function render(data,title){
   tabs.get(k).add(sheet);
  }
  const duplicates=new Set([...tabs].filter(([,v])=>v.size>1).map(([k])=>k));
+ formulaAnswers=new Set();
  matrix=data.map(([sheet,line,q,a,e])=>{
   const domain=rules.find(([,re])=>re.test(q))[0];
   counts.set(domain,(counts.get(domain)||0)+1);
-  const status=a===formula?manual:!a?'Missing answer':!e?'Missing evidence':e===marker?manual:'Verify';
-  return [sheet,String(line),q,a===formula?'':a,e,status,domain,duplicates.has(key(q))?'Yes':'No'];
+  const status=q===marker||a===formula?manual:!a?'Missing answer':
+   e===marker?manual:!e&&evidenceTabs.has(sheet)?'Missing evidence':'Verify';
+  const row=[sheet,String(line),q,a===formula?'':a,e,status,domain,duplicates.has(key(q))?'Yes':'No'];
+  if(a===formula)formulaAnswers.add(row);
+  return row;
  });
  show('source',title);
- show('stats',matrix.length+(matrix.length===1?' question · ':' questions · ')+duplicates.size+' cross-tab duplicates · '+matrix.filter(r=>r[5]==='Missing answer').length+' unanswered · '+matrix.filter(r=>r[5]==='Missing evidence').length+' missing evidence · '+matrix.filter(r=>r[5]===manual).length+' formula reviews');
- show('breakdown',[...counts].map(([d,n])=>d+' '+n).join(' · '));
+ summary(counts,duplicates.size);
  el('export').disabled=!matrix.length;
- el('domain').value=el('status').value='';
- limit=20;
- review();
+ resetFilters();
 }
-el('sample').onclick=()=>{el('file').value='';render(sample,'Sample audit · 3 tabs');el('source').scrollIntoView()};
+function loadedFile(file){
+ el('loaded').hidden=!file;
+ show('loaded',file?'Loaded: '+file.name+' · '+(file.size/1024).toFixed(1)+' KB':'');
+ show('prompt',file?'Choose another .xlsx':'Drop a .xlsx workbook here, or browse files');
+}
+el('sample').onclick=()=>{
+ el('file').value='';
+ loadedFile();
+ render(sample,'Sample audit · 3 tabs');
+ if(el('source').getBoundingClientRect().top>innerHeight-100)el('source').scrollIntoView();
+};
 render(sample.slice(0,3),'Example · Security tab');
+function findColumns(values){
+ const eligible=Object.keys(values).filter(k=>!(/\b(id|number|(?<!yes\s*[\/,|]\s*)no|code|type|category|date|ref|status|domain|section|owner|priority|weight)\b|#/i.test(values[k])));
+ const choose=(patterns,...exclude)=>{
+  for(const re of patterns){
+   const col=eligible.find(k=>!exclude.includes(k)&&re.test(values[k]));
+   if(col)return col;
+  }
+ };
+ const question=choose([/\b(questions?|requests?|prompts?|requirements?)\b/i,
+  /\b(descriptions?|criteria|inquir(?:y|ies)|quer(?:y|ies)|specifications?)\b/i,
+  /\b(controls?|topics?)\b/i,/\bitems?\b/i]);
+ const answer=choose([/^(?:(?:vendor|your|supplier|company|seller|provider|partner|compliance|bidder|proposer|contractor|respondent)\s*)?(?:responses?|answers?)(?:\s*\/\s*(?:comments?|explanation))?(?:\s*\(\s*y(?:es)?\s*\/\s*no?(?:\s*\/\s*n\s*\/?\s*a)?\s*\))?\s*[:*]?$/i,
+  /^y(?:es)?\s*\/\s*no?(?:\s*\/\s*n\s*\/?\s*a)?\s*[:*]?$/i,
+  ...(eligible.some(k=>k!==question&&/\b(answers?|responses?|yes|y\s*\/\s*n|complian(?:t|ce)|comply)\b/i.test(values[k]))?[]:[/^explanation$/i])],question);
+ if(!question||!answer)return;
+ const evidence=choose([/^(?:evidence|references?|sources?|supporting\s+(?:evidence|documentation|docs?)|policy\s+reference|documentation|artifacts?|proof|citation|(?:comments?|notes?)\s*\/\s*evidence|evidence\s*\/\s*(?:comments?|links?)|reference\s*\/\s*link)$/i],question,answer);
+ return [question,answer,evidence];
+}
+function excelText(node){
+ for(const phonetic of node.querySelectorAll('rPh'))phonetic.remove();
+ return Array.from(node.querySelectorAll('t'),t=>t.textContent).join('');
+}
 function read(bytes,coverage={}){
  let total=0;
  const zip=fflate.unzipSync(bytes,{filter:f=>{
@@ -127,7 +238,7 @@ function read(bytes,coverage={}){
  if(xml.querySelector('parsererror'))throw Error();
  return xml;
  };
- const strings=zip['xl/sharedStrings.xml']?Array.from(parse('xl/sharedStrings.xml').querySelectorAll('si'),s=>s.textContent):[];
+ const strings=zip['xl/sharedStrings.xml']?Array.from(parse('xl/sharedStrings.xml').querySelectorAll('si'),excelText):[];
  const data=[];
  const sheets=new Map();
  const rels='xl/_rels/workbook.xml.rels';
@@ -140,66 +251,98 @@ function read(bytes,coverage={}){
   }
   for(const tab of parse('xl/workbook.xml').getElementsByTagNameNS('*','sheet')){
    const path=paths.get([...tab.attributes].find(a=>a.localName==='id')?.value);
-   if(path?.startsWith('xl/worksheets/')&&zip[path])sheets.set(path,tab.getAttribute('name'));
+   if(path?.startsWith('xl/worksheets/')&&zip[path])sheets.set(path,{
+    name:tab.getAttribute('name'),hidden:['hidden','veryHidden'].includes(tab.getAttribute('state'))
+   });
   }
  }
  for(const k of Object.keys(zip))if(k.startsWith('xl/worksheets/')&&!sheets.has(k))sheets.set(k,null);
  coverage.total=sheets.size;
  coverage.read=0;
- for(const [name,label] of sheets){
- const start=data.length;
- let cols;
- for(const row of parse(name).querySelectorAll('row')){
- const vals={};
- for(const cell of row.querySelectorAll('c')){
- if(cell.querySelector('f')){
- const col=cell.getAttribute('r').replace(/\d/g,'');
- if(cols&&cols.includes(col)&&!(col===cols[0]&&cell.getAttribute('t')==='str'&&!cell.querySelector('v')?.textContent.trim()))vals[col]=col===cols[1]?formula:marker;
- continue;
- }
- const t=cell.getAttribute('t'), raw=cell.querySelector('v')?.textContent??'';
- vals[cell.getAttribute('r').replace(/\d/g,'')]=(t==='s'?strings[+raw]??'':t==='inlineStr'?cell.textContent:raw).trim();
- }
- if(!cols){
- const locate=re=>Object.keys(vals).find(k=>re.test(vals[k]));
- const eligible=Object.keys(vals).filter(k=>!(/\b(id|number|(?<!yes\s*\/\s*)no|code|type|category|date|ref)\b|#/i.test(vals[k])));
- const q=[/\b(question|request|prompt|requirement)s?\b/i,/\bdescriptions?\b/i,/\bitems?\b/i]
-  .map(re=>eligible.find(k=>re.test(vals[k]))).find(Boolean);
- const ans=locate(/^(vendor )?(responses?|answers?)$/i);
- if(q&&ans)cols=[q,ans,locate(/^(evidence|reference|source)$/i)];
- continue;
- }
- if(vals[cols[0]])data.push([label||name.split('/').pop().slice(0,-4),row.getAttribute('r'),...cols.map(k=>vals[k]||'')]);
- }
- if(data.length>start)coverage.read++;
+ coverage.tabDetails=[];
+ for(const [path,tab] of sheets){
+  const detail={name:tab?.name||path.split('/').pop().slice(0,-4),
+   status:tab?.hidden?'skipped-hidden':'skipped-no-headers',rows:0,hasEvidenceCol:false};
+  coverage.tabDetails.push(detail);
+  if(tab?.hidden)continue;
+  let cols;
+  for(const row of parse(path).querySelectorAll('row')){
+   const vals=Object.create(null);
+   for(const cell of row.querySelectorAll('c')){
+    const col=cell.getAttribute('r')?.replace(/\d/g,'');
+    if(!col||(cols&&!cols.includes(col)))continue;
+    const t=cell.getAttribute('t'),raw=cell.querySelector('v')?.textContent??'';
+    if(cell.querySelector('f')){
+     // Ignore template rows with a cached empty string in the question column.
+     if(cols&&!(col===cols[0]&&t==='str'&&!raw.trim()))vals[col]=col===cols[1]?formula:marker;
+     continue;
+    }
+    const value=t==='s'?strings[+raw]??'':t==='inlineStr'?excelText(cell):raw;
+    vals[col]=t==='b'&&raw.trim()?(/^(1|true)$/i.test(raw.trim())?'TRUE':'FALSE'):value.trim();
+   }
+   if(!cols){
+    cols=findColumns(vals);
+    if(cols){
+     detail.hasEvidenceCol=Boolean(cols[2]);
+     detail.status='read';
+     coverage.read++;
+    }
+    continue;
+   }
+   if(!vals[cols[0]])continue;
+   detail.rows++;
+   data.push([detail.name,row.getAttribute('r'),...cols.map(k=>vals[k]??'')]);
+  }
  }
  return data;
 }
-el('file').onchange=async e=>{
- const f=e.target.files[0];
- if(!f)return render(sample,'Example audit');
- render([],'Reading workbook…');
+async function auditFile(file){
+ if(!file)return;
+ loadedFile();
+ render([],'Reading workbook...');
+ const current=loadId;
  try{
- if(f.size>5000000||!f.name.toLowerCase().endsWith('.xlsx'))throw Error();
- const coverage={};
- const data=read(new Uint8Array(await f.arrayBuffer()),coverage);
- if(el('file').files[0]!==f)return;
- const suffix=coverage.read<coverage.total?' · Read '+coverage.read+' of '+coverage.total+' tabs':'';
- render(data,(data.length?'Workbook audit':'No matching rows. Check headers.')+suffix);
- }catch{if(el('file').files[0]!==f)return;render([],'Cannot read file. Try a smaller, unencrypted .xlsx workbook.')}
+  if(file.size>5000000||!file.name.toLowerCase().endsWith('.xlsx'))throw Error();
+  const bytes=await file.arrayBuffer();
+  if(current!==loadId)return;
+  const report={};
+  const data=read(new Uint8Array(bytes),report);
+  loadedFile(file);
+  const suffix=' · Read '+report.read+' of '+report.total+' tabs';
+  render(data,(data.length?'Workbook audit':'No matching rows. Check headers.')+suffix,report);
+ }catch{
+  if(current===loadId)render([],'Cannot read file. Try a smaller, unencrypted .xlsx workbook.');
+ }
+}
+el('file').onchange=e=>{const file=e.target.files[0];e.target.value='';auditFile(file)};
+const zone=document.querySelector('.dropzone');
+zone.ondragover=e=>{e.preventDefault();zone.classList.add('is-dragover')};
+zone.ondragleave=e=>{if(!zone.contains(e.relatedTarget))zone.classList.remove('is-dragover')};
+zone.ondrop=e=>{
+ e.preventDefault();
+ zone.classList.remove('is-dragover');
+ auditFile(e.dataTransfer.files[0]);
 };
 el('export').onclick=()=>{
- const csv=[['Sheet','Row','Question','Answer','Evidence','Status','Domain','Cross-tab duplicate'],...matrix].map(r=>r.map(v=>'"'+String(v).replace(/^(?=\s*[=＝+@-]|[\t\r\n])/,"'").replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const csv=[['Sheet','Row','Question','Answer','Evidence','Status','Domain','Cross-tab duplicate'],...matrix].map(r=>r.map(v=>'"'+String(v).replace(/^(?=\s*[=＝+＋－＠@-]|[\t\r\n])/,"'").replaceAll('"','""')+'"').join(',')).join('\r\n');
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));link.download='compliance-matrix.csv';link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
 };
 function compare(){
  const x=num('annual');
- show('delta',x&&el('annual').validity.valid?['Team '+usd(Math.max(0,x-588)),'Studio '+usd(Math.max(0,x-1188))].join(' · '):'Enter positive whole dollars.');
+ for(const [plan,price] of [['team',588],['studio',1188]]){
+  show('delta-'+plan,x&&el('annual').validity.valid?usd(Math.max(0,x-price)):'Enter positive whole dollars.');
+ }
 }
 el('annual').oninput=compare;compare();
 for(const id of ['team','studio'])el(id).onclick=()=>{
+ const budget=el('budget');
+ budget.value=id==='team'?'$39-49':'$79-99';
  document.querySelector('#waitlist h2').textContent=(id==='team'?'Team $49':'Studio $99')+' waitlist';
- el('role').focus();el('waitlist').scrollIntoView();
+ el('role').focus({preventScroll:true});
+ el('waitlist').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ budget.classList.remove('pulse');
+ void budget.offsetWidth;
+ budget.classList.add('pulse');
 };
