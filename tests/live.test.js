@@ -18,7 +18,7 @@ for(const [width,height] of [[390,844],[1440,960]])test('HTTPS waitlist and isol
   });
   await p.route('**/*',async route=>{
    const req=route.request(),url=req.url(),file=url.slice(origin.length+1)||'index.html';
-   if(!loaded&&url.startsWith(origin+'/')&&['index.html','app.js','style.css','fflate.js'].includes(file))
+   if(!loaded&&url.startsWith(origin+'/')&&(['index.html','app.js','style.css','fflate.js'].includes(file)||/^fonts\/ibm-plex-sans-latin-[456]00\.woff2$/.test(file)))
     return route.fulfill({path:path.join(root,file)});
    if(url!==origin+'/api/waitlist'){errors.push(url);return route.abort()}
    calls.push([req.method(),req.postDataJSON(),req.headers()['content-type']]);
@@ -26,16 +26,24 @@ for(const [width,height] of [[390,844],[1440,960]])test('HTTPS waitlist and isol
    return route.fulfill({status,json:status<300?{ok:true,deletionCode:token}:{ok:false}});
   });
   await p.goto(origin);
+  await p.evaluate(()=>document.fonts.ready);
+  assert.equal(await p.evaluate(()=>[...document.fonts].filter(f=>f.status==='loaded').length),3);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   loaded=true;
   await p.setInputFiles('#file',path.join(root,'sample.xlsx'));
   await p.waitForSelector('text=Workbook audit');
   await p.selectOption('#domain','Access/IAM');
+  await p.selectOption('#tab','Security');
+  await p.check('#duplicates-only');
+  await p.fill('#search','privileged');
+  assert.equal(await p.locator('#rows tr').count(),1);
+  assert.match(await p.innerText('.preview'),/Empty/);
   const download=p.waitForEvent('download');
   await p.click('#export');await (await download).path();
   await p.click('#team');
   const fill=async()=>{
    for(const [k,v] of Object.entries(data)){
-    if(['format','pain','budget'].includes(k))await p.selectOption('#'+k,v);
+    if(['format','pain','budget'].includes(k))await p.selectOption('#'+k,v.replace('–','-'));
     else await p.fill('#'+k,v);
    }
   };
