@@ -1,0 +1,38 @@
+# BidFlat Auditor
+
+> MIT-licensed, zero-upload browser QA checker for multi-tab Excel (.xlsx) security questionnaires and commercial RFPs. Finds missing answers, missing evidence, cross-tab duplicate questions, hidden tabs, and formula cells completely client-side, then exports a formula-safe compliance matrix CSV.
+
+## What BidFlat Auditor Does
+
+- Parses trusted, unencrypted `.xlsx` workbooks up to 5 MB (12 MB expanded XML safety limit) completely in browser memory using bundled `fflate` (0.8.4, MIT) and native `DOMParser`.
+- Resolves real Excel tab names from `xl/workbook.xml` and `xl/_rels/workbook.xml.rels`, ignores external relationship targets, skips `hidden` and `veryHidden` tabs while reporting them in Tab coverage, strips phonetic `<rPh>` runs, and decodes booleans to `TRUE`/`FALSE`.
+- Detects one header row per sheet: prioritizes Question, Request, Prompt, or Requirement over Description, Criteria, Inquiry, Query, Specification, Control, Topic, and Item; matches Answer or Response (including vendor/respondent variants, Yes/No, and Explanation fallback when no explicit answer column exists); skips metadata columns such as ID, Number, Code, Status, and Owner.
+- Detects optional Evidence/Reference/Source columns per tab. Answered rows on sheets without an evidence column go to `Verify` instead of raising false `Missing evidence` warnings.
+- Flags four deterministic review states: `Missing answer`, `Missing evidence`, `Formula, check manually` (Excel `<f>` formulas are never evaluated), and `Verify`.
+- Counts distinct normalized questions (`NFKC`, lowercase, Unicode punctuation and whitespace collapsed) repeated across two or more distinct tabs, and provides a 5-control Review queue (search, status, 6 keyword-suggested domains, tab selector, and `Duplicates only`).
+- Exports all parsed rows (regardless of active UI filters) to `compliance-matrix.csv` across 8 columns (`Sheet`, `Row`, `Question`, `Answer`, `Evidence`, `Status`, `Domain`, `Cross-tab duplicate`) with ASCII and fullwidth CSV formula-prefix escaping.
+
+## Architecture, Security & Offline Use
+
+- Plain static HTML, CSS, and vanilla JavaScript (`index.html`, `app.js`, `style.css`, bundled `fflate.js`, local IBM Plex Sans 400/500/600 fonts under SIL OFL 1.1). No frontend bundler, no backend required, and zero external CDN calls.
+- Strict Content Security Policy: `default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'`.
+- Audits, filters, savings calculations, and CSV exports make zero network requests. Works offline locally after cloning the repo, running `npm ci` once (copies `fflate.js` and builds `sample.xlsx`), and opening `index.html` in Chrome.
+- Optional waitlist boundary: On the hosted HTTPS page only, voluntarily submitting Join waitlist sends five short answers and an email address as JSON to same-origin `/api/waitlist` (365-day expiry, rate-limited to 5 validated requests per hashed IP per 10 minutes, instant self-service deletion via returned private UUID code). Spreadsheet contents never leave the browser.
+
+## Explicit Limitations
+
+- Deterministic presence, cross-tab duplicate, hidden-tab, and formula checks only.
+- Does not use AI, does not auto-fill answers, and cannot verify technical accuracy or compliance (placeholder values such as `TBD` still count as populated until human review).
+- Requires one header row per sheet; heavily merged multi-row headers may cause a sheet to be skipped.
+- Does not support legacy `.xls`, `.docx`, or password-protected/encrypted workbooks.
+- Cross-tab duplicate detection flags exact normalized matches across 2+ tabs only; reworded near-duplicates, single-tab repeats, and formula questions are not grouped as duplicates.
+
+## Links
+
+- [BidFlat Auditor Live App](https://bidflat-auditor.vercel.app/): Zero-login, zero-upload `.xlsx` QA checker with a 1-click 3-tab sample audit.
+- [Excel Security Questionnaire QA Guide](https://bidflat-auditor.vercel.app/excel-security-questionnaire-qa/): Pre-submission QA workflow and checks for multi-tab `.xlsx` security questionnaires.
+- [RFP Spreadsheet Duplicate Checker Guide](https://bidflat-auditor.vercel.app/rfp-spreadsheet-duplicate-checker/): How cross-tab duplicate matching and formula-safe compliance matrix CSV export work.
+- [Zero-Upload Offline RFP Auditor Guide](https://bidflat-auditor.vercel.app/zero-upload-rfp-auditor/): Client-side CSP, offline local setup, and NDA-safe architecture details.
+- [Download sample.xlsx](https://bidflat-auditor.vercel.app/sample.xlsx): 9-row, 3-tab sample workbook (`Security`, `Operations`, `Procurement`) for testing the real parser.
+- [GitHub Repository (MIT)](https://github.com/amarpatel-svg/bidflat-auditor): Full source code, automated test suite, and offline instructions.
+- [MIT License](https://bidflat-auditor.vercel.app/LICENSE): Open-source license text.

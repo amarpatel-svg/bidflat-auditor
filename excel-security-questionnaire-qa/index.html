@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23115E42'/%3E%3Crect x='6' y='7' width='16' height='3' rx='1.5' fill='%23fff'/%3E%3Crect x='6' y='12.5' width='11' height='3' rx='1.5' fill='%23fff' fill-opacity='.82'/%3E%3Crect x='6' y='18' width='9' height='3' rx='1.5' fill='%23fff' fill-opacity='.64'/%3E%3Crect x='17.5' y='16.5' width='4.5' height='4.5' rx='1.25' fill='%237CE0B0'/%3E%3C/svg%3E">
+<title>Excel Security Questionnaire QA Checker | BidFlat Auditor</title>
+<meta name="description" content="Audit multi-tab .xlsx security questionnaires in your browser. Find blank answers, missing evidence, duplicates, and formula cells with zero upload.">
+<link rel="canonical" href="https://bidflat-auditor.vercel.app/excel-security-questionnaire-qa/">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does BidFlat Auditor upload my security questionnaire to a server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Dropping a .xlsx file, filtering the review queue, and exporting compliance-matrix.csv run entirely inside your browser tab with zero network requests. You can verify this in the browser Network panel or open index.html locally offline."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does BidFlat Auditor verify whether my security answers are accurate or compliant?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It runs deterministic presence, cross-tab duplicate, hidden-tab, and formula checks only. A human reviewer still needs to verify technical accuracy, placeholder values like TBD, and supporting documents."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens if a sheet does not have an Evidence or Reference column?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "BidFlat checks each tab independently. If a sheet has Question and Answer columns but no Evidence column, answered rows are marked Verify instead of raising false Missing evidence warnings, and Tab coverage displays No evidence col."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does BidFlat Auditor evaluate Excel formulas inside my questionnaire?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Formulas are never evaluated. Rows with a formula in the question, answer, or evidence cell are flagged Formula, check manually, unless only the evidence cell is a formula and the answer is blank, in which case the row shows Missing answer. Question formulas with an empty result are skipped. Exported CSV cells escape leading formula characters."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which questionnaire file formats and sizes are supported?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "BidFlat accepts trusted, unencrypted .xlsx files up to 5 MB with a 12 MB expanded XML safety limit. Legacy .xls, .docx, and password-protected workbooks are not supported."
+      }
+    }
+  ]
+}
+</script>
+</head><body>
+<header class="site-header"><a class="brand" href="../"><svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+  <rect width="28" height="28" rx="6" fill="#115E42"/>
+  <rect x="6" y="7" width="16" height="3" rx="1.5" fill="#FFFFFF"/>
+  <rect x="6" y="12.5" width="11" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.82"/>
+  <rect x="6" y="18" width="9" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.64"/>
+  <rect x="17.5" y="16.5" width="4.5" height="4.5" rx="1.25" fill="#7CE0B0"/>
+</svg>
+<strong>BidFlat</strong><span>Zero-upload browser audit</span></a>
+<nav aria-label="Primary"><a href="https://github.com/amarpatel-svg/bidflat-auditor">GitHub (MIT)</a><a href="../#waitlist">Waitlist</a></nav></header>
+<main class="guide">
+<div>
+<h1>Pre-submission QA for Excel security questionnaires</h1>
+<p>Before sending a multi-tab <code>.xlsx</code> security questionnaire back to a prospect's InfoSec team, a mechanical review catches the gaps that trigger avoidable follow-up emails: skipped rows, answered rows missing a policy citation on tabs that expect evidence, conflicting answers to the same question repeated on two tabs, hidden sheets, and unreviewed formula cells.</p>
+<div class="actions"><a class="primary" href="../">Open BidFlat Auditor</a><a href="https://github.com/amarpatel-svg/bidflat-auditor">View MIT Source on GitHub</a></div>
+<small>(zero login, zero upload, includes a 1-click 3-tab sample)</small>
+</div>
+<nav aria-label="On this page" class="panel"><strong>On this page</strong>
+<a href="#part-1">Where manual spreadsheet checks break down</a>
+<a href="#part-2">Deterministic checks BidFlat Auditor runs locally</a>
+<a href="#part-3">Honest scope and limits</a>
+<a href="#part-4">Try it without a live workbook</a>
+<a href="#faq">Frequently asked questions</a></nav>
+<div class="guide-body">
+<section class="band" id="part-1"><h2>Where manual spreadsheet checks break down</h2>
+<ul>
+<li><strong>Multi-SME edits leave silent holes:</strong> Engineering fills the infrastructure tab, security fills IAM, and legal fills privacy, leaving blank cells or missing evidence links scattered across sheets.</li>
+<li><strong>Evidence columns vary by tab:</strong> Some sheets ask for a policy reference or artifact link while others are simple two-column question/answer tabs. Generic checklists either miss empty evidence cells or flood two-column sheets with false warnings.</li>
+<li><strong>Pasted formulas and hidden tabs slip through:</strong> Copy-pasting from an internal master workbook can leave raw Excel formulas (<code>&lt;f&gt;</code>) or overlooked hidden tabs inside the file you email to a buyer.</li>
+</ul>
+</section>
+<section class="band" id="part-2"><h2>Deterministic checks BidFlat Auditor runs locally</h2>
+<p>BidFlat Auditor reads unencrypted <code>.xlsx</code> files up to 5 MB (12 MB expanded XML safety limit) completely in browser memory using bundled <code>fflate</code> (MIT) and native <code>DOMParser</code>. No file bytes leave your device.</p>
+<ul>
+<li><strong>Tab coverage report:</strong> Resolves real Excel tab names from <code>xl/workbook.xml</code> and <code>xl/_rels/workbook.xml.rels</code>, skips <code>hidden</code> and <code>veryHidden</code> tabs while listing them explicitly in <strong>Tab coverage</strong>, and shows which sheets were skipped for lacking matching headers.</li>
+<li><strong>Per-tab evidence awareness:</strong> Detects optional Evidence/Reference/Source columns per sheet. Missing evidence only triggers on tabs that have an evidence column; answered rows on two-column tabs move straight to <code>Verify</code>.</li>
+<li><strong>Flexible single-row header matching:</strong> Prioritizes <code>Question</code>, <code>Request</code>, <code>Prompt</code>, and <code>Requirement</code> over <code>Description</code>, <code>Criteria</code>, <code>Inquiry</code>, <code>Query</code>, <code>Specification</code>, <code>Control</code>, <code>Topic</code>, and <code>Item</code>, paired with <code>Answer</code>, <code>Response</code> (including <code>Vendor</code>, <code>Supplier</code>, and <code>Yes/No</code> variants, plus <code>Explanation</code> fallback when no explicit answer column exists), while ignoring metadata columns like <code>ID</code>, <code>Number</code>, <code>Code</code>, <code>Status</code>, and <code>Owner</code>.</li>
+<li><strong>Four review states + queue filters:</strong> Flags every matched row as <code>Missing answer</code>, <code>Missing evidence</code>, <code>Formula, check manually</code> (Excel formulas are never evaluated), or <code>Verify</code>. Filter the review queue by keyword search, status, tab, six keyword-suggested domains (<code>Access/IAM</code>, <code>Compliance/Privacy</code>, <code>Encryption/Data</code>, <code>Commercial/Legal</code>, <code>Infra/Ops</code>, <code>General</code>), or <code>Duplicates only</code>.</li>
+<li><strong>Formula-safe matrix export:</strong> Downloads all parsed rows (regardless of active UI filters) as an 8-column <code>compliance-matrix.csv</code> (<code>Sheet</code>, <code>Row</code>, <code>Question</code>, <code>Answer</code>, <code>Evidence</code>, <code>Status</code>, <code>Domain</code>, <code>Cross-tab duplicate</code>) with ASCII and fullwidth formula prefixes (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, newline) escaped.</li>
+</ul>
+</section>
+<section class="band" id="part-3"><h2>Honest scope and limits</h2>
+<div class="review-table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">Supported in BidFlat v2.0</th><th scope="col">Notes</th></tr></thead><tbody>
+<tr><td>Presence checks for answers and evidence</td><td>Yes</td><td>Presence only; placeholder text like <code>TBD</code> counts as filled until reviewed</td></tr>
+<tr><td>Cross-tab duplicate question detection</td><td>Yes</td><td>Exact normalized text (<code>NFKC</code>, lowercase, punctuation/whitespace collapsed) across 2+ tabs</td></tr>
+<tr><td>Formula cell flagging</td><td>Yes</td><td>Flags <code>&lt;f&gt;</code> cells for manual review; a blank answer with an evidence formula shows <code>Missing answer</code>; never evaluates formulas</td></tr>
+<tr><td>Hidden tab detection</td><td>Yes</td><td>Skips hidden/<code>veryHidden</code> tabs and reports them in Tab coverage</td></tr>
+<tr><td>AI answer drafting or accuracy verification</td><td>No</td><td>Does not draft answers or verify technical/compliance accuracy</td></tr>
+<tr><td>Legacy <code>.xls</code>, <code>.docx</code>, or encrypted workbooks</td><td>No</td><td>Trusted, unencrypted <code>.xlsx</code> up to 5 MB only</td></tr>
+<tr><td>Multi-row merged headers</td><td>No</td><td>Requires one header row per sheet</td></tr>
+</tbody></table></div>
+</section>
+<section class="band" id="part-4"><h2>Try it without a live workbook</h2>
+<p>Click <strong>Run 3-tab sample audit</strong> on the <a href="../">BidFlat Auditor workspace</a> or download <a href="../sample.xlsx"><code>sample.xlsx</code></a> to test the real <code>.xlsx</code> parser on nine example rows across <code>Security</code>, <code>Operations</code>, and <code>Procurement</code>. You can also clone the <a href="https://github.com/amarpatel-svg/bidflat-auditor">MIT repository</a>, run <code>npm ci</code> once, and open <code>index.html</code> offline in Chrome.</p>
+</section>
+<section class="band" id="faq"><h2>Frequently asked questions</h2>
+<h3>Does BidFlat Auditor upload my security questionnaire to a server?</h3><p>No. Dropping a .xlsx file, filtering the review queue, and exporting compliance-matrix.csv run entirely inside your browser tab with zero network requests. You can verify this in the browser Network panel or open index.html locally offline.</p>
+<h3>Does BidFlat Auditor verify whether my security answers are accurate or compliant?</h3><p>No. It runs deterministic presence, cross-tab duplicate, hidden-tab, and formula checks only. A human reviewer still needs to verify technical accuracy, placeholder values like TBD, and supporting documents.</p>
+<h3>What happens if a sheet does not have an Evidence or Reference column?</h3><p>BidFlat checks each tab independently. If a sheet has Question and Answer columns but no Evidence column, answered rows are marked Verify instead of raising false Missing evidence warnings, and Tab coverage displays No evidence col.</p>
+<h3>Does BidFlat Auditor evaluate Excel formulas inside my questionnaire?</h3><p>No. Formulas are never evaluated. Rows with a formula in the question, answer, or evidence cell are flagged Formula, check manually, unless only the evidence cell is a formula and the answer is blank, in which case the row shows Missing answer. Question formulas with an empty result are skipped. Exported CSV cells escape leading formula characters.</p>
+<h3>Which questionnaire file formats and sizes are supported?</h3><p>BidFlat accepts trusted, unencrypted .xlsx files up to 5 MB with a 12 MB expanded XML safety limit. Legacy .xls, .docx, and password-protected workbooks are not supported.</p>
+</section>
+</div>
+</main>
+<footer class="band pair"><a href="../">BidFlat Auditor</a><a href="../sample.xlsx" download>Download sample.xlsx</a></footer>
+</body></html>

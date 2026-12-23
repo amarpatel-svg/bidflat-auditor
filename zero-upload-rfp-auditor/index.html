@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23115E42'/%3E%3Crect x='6' y='7' width='16' height='3' rx='1.5' fill='%23fff'/%3E%3Crect x='6' y='12.5' width='11' height='3' rx='1.5' fill='%23fff' fill-opacity='.82'/%3E%3Crect x='6' y='18' width='9' height='3' rx='1.5' fill='%23fff' fill-opacity='.64'/%3E%3Crect x='17.5' y='16.5' width='4.5' height='4.5' rx='1.25' fill='%237CE0B0'/%3E%3C/svg%3E">
+<title>Zero-Upload Offline .xlsx RFP Auditor | BidFlat Auditor</title>
+<meta name="description" content="Audit NDA-sensitive .xlsx RFPs and security sheets with zero file upload. MIT static HTML and JS tool with strict CSP that works offline in Chrome.">
+<link rel="canonical" href="https://bidflat-auditor.vercel.app/zero-upload-rfp-auditor/">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How can I verify that BidFlat Auditor never uploads my .xlsx file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open your browser DevTools Network tab after the page loads, then drop a .xlsx file, apply filters, and export CSV. Zero network requests are made. You can also turn off Wi-Fi or run index.html offline from the MIT GitHub repository."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the Content Security Policy include connect-src 'self'?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "connect-src 'self' exists solely for the optional Join waitlist and Delete my waitlist entry buttons on the hosted HTTPS page, which talk only to same-origin /api/waitlist. Workbook auditing and CSV export never call fetch or transmit spreadsheet data."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I run BidFlat Auditor offline without any backend or bundler?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Download the MIT repository, run npm ci once to copy fflate.js and generate sample.xlsx, and open index.html directly in Chrome. No build step or local web server is required."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are third-party analytics, trackers, or external font CDNs loaded on the page?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The page enforces default-src 'none' with same-origin assets only and serves local IBM Plex Sans Latin font files under the SIL Open Font License 1.1."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does BidFlat handle dangerous Excel formulas or CSV formula injection?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Excel formulas are never evaluated, and formula cells are marked for manual review. When exporting compliance-matrix.csv, any cell beginning with =, +, -, @ (including fullwidth variants), tab, or newline is prefixed with a single quote so spreadsheet software treats it as plain text."
+      }
+    }
+  ]
+}
+</script>
+</head><body>
+<header class="site-header"><a class="brand" href="../"><svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+  <rect width="28" height="28" rx="6" fill="#115E42"/>
+  <rect x="6" y="7" width="16" height="3" rx="1.5" fill="#FFFFFF"/>
+  <rect x="6" y="12.5" width="11" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.82"/>
+  <rect x="6" y="18" width="9" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.64"/>
+  <rect x="17.5" y="16.5" width="4.5" height="4.5" rx="1.25" fill="#7CE0B0"/>
+</svg>
+<strong>BidFlat</strong><span>Zero-upload browser audit</span></a>
+<nav aria-label="Primary"><a href="https://github.com/amarpatel-svg/bidflat-auditor">GitHub (MIT)</a><a href="../#waitlist">Waitlist</a></nav></header>
+<main class="guide">
+<div>
+<h1>Audit NDA-sensitive RFP spreadsheets with zero file upload</h1>
+<p>Prospect RFPs and enterprise security questionnaires are usually covered by mutual NDAs and contain internal architecture notes, policy references, and commercial pricing. Uploading those spreadsheets to a third-party cloud service or installing an unapproved binary just to run a pre-submission QA check creates unnecessary security review friction.</p>
+<div class="actions"><a class="primary" href="../">Open Zero-Upload Auditor</a><a href="https://github.com/amarpatel-svg/bidflat-auditor">Clone MIT Repo for Offline Use</a></div>
+<small>(verifiable in browser Network panel)</small>
+</div>
+<nav aria-label="On this page" class="panel"><strong>On this page</strong>
+<a href="#part-1">Verifiable client-side security model</a>
+<a href="#part-2">Run completely offline from local files</a>
+<a href="#part-3">Exact boundary for the optional waitlist</a>
+<a href="#part-4">Honest limits</a>
+<a href="#faq">Frequently asked questions</a></nav>
+<div class="guide-body">
+<section class="band" id="part-1"><h2>Verifiable client-side security model</h2>
+<p>BidFlat Auditor is plain static HTML, CSS, and vanilla JavaScript with zero frontend bundler and zero external CDN calls.</p>
+<ul>
+<li><strong>Zero network requests during audits:</strong> Dropping a workbook, searching, filtering, calculating savings, and exporting <code>compliance-matrix.csv</code> make zero HTTP requests. After the page loads, you can disconnect Wi-Fi or inspect the browser DevTools Network tab to verify nothing is transmitted.</li>
+<li><strong>Strict Content Security Policy:</strong> The page enforces <code>default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'</code>. Fonts are self-hosted local IBM Plex Sans Latin weights 400, 500, and 600 (<code>fonts/</code>, SIL OFL 1.1).</li>
+<li><strong>Minimal XML parsing and zip-bomb guard:</strong> Bundled <code>fflate</code> (<code>0.8.4</code>, MIT) unzips only <code>xl/workbook.xml</code>, <code>xl/_rels/workbook.xml.rels</code>, <code>xl/sharedStrings.xml</code>, and <code>xl/worksheets/*.xml</code> in memory. Files above 5 MB or expanded XML above 12 MB are rejected, external workbook relationship targets (<code>TargetMode="External"</code>) are ignored, and Excel formulas are never evaluated.</li>
+<li><strong>CSV injection protection:</strong> Exported <code>compliance-matrix.csv</code> cells starting with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> (both ASCII and fullwidth Unicode equivalents), tabs, or line breaks are prefixed with a single quote (<code>'</code>).</li>
+</ul>
+</section>
+<section class="band" id="part-2"><h2>Run completely offline from local files</h2>
+<p>If your security policy requires running locally without opening a hosted page:</p>
+<ol>
+<li>Clone or download <code>https://github.com/amarpatel-svg/bidflat-auditor</code> (MIT license).</li>
+<li>Run <code>npm ci</code> once to copy <code>fflate.js</code> (<code>0.8.4</code>, MIT) and build <code>sample.xlsx</code> locally.</li>
+<li>Open <code>index.html</code> directly in Chrome. No backend server, no Node runtime during use, and no internet connection required.</li>
+</ol>
+</section>
+<section class="band" id="part-3"><h2>Exact boundary for the optional waitlist</h2>
+<p>On the hosted HTTPS site (<code>https://bidflat-auditor.vercel.app/</code>), there is a separate, optional <strong>Join waitlist</strong> form below the auditor for proposed flat-rate cloud plans.</p>
+<ul>
+<li><strong>Strict isolation:</strong> Only clicking <strong>Join waitlist</strong> sends your five form answers and email address as JSON to same-origin <code>/api/waitlist</code>. Spreadsheet contents and CSV exports never touch <code>/api/waitlist</code>.</li>
+<li><strong>Self-service deletion and expiry:</strong> Entries expire after 365 days and return a private UUID deletion code so you can remove your entry immediately under <strong>Delete my waitlist entry</strong>. On local <code>file://</code> opens, the waitlist form refuses to submit and sends nothing.</li>
+</ul>
+</section>
+<section class="band" id="part-4"><h2>Honest limits</h2>
+<ul>
+<li><strong>Trusted workbooks only:</strong> Designed for trusted, unencrypted <code>.xlsx</code> workbooks up to 5 MB. Do not use it to inspect untrusted or password-protected files.</li>
+<li><strong>QA presence checks, not AI drafting:</strong> Flags missing answers, missing evidence (on tabs with an evidence column), cross-tab duplicates, hidden tabs, and formula cells. It does not draft responses or verify compliance accuracy.</li>
+</ul>
+</section>
+<section class="band" id="faq"><h2>Frequently asked questions</h2>
+<h3>How can I verify that BidFlat Auditor never uploads my .xlsx file?</h3><p>Open your browser DevTools Network tab after the page loads, then drop a .xlsx file, apply filters, and export CSV. Zero network requests are made. You can also turn off Wi-Fi or run index.html offline from the MIT GitHub repository.</p>
+<h3>Why does the Content Security Policy include connect-src 'self'?</h3><p>connect-src 'self' exists solely for the optional Join waitlist and Delete my waitlist entry buttons on the hosted HTTPS page, which talk only to same-origin /api/waitlist. Workbook auditing and CSV export never call fetch or transmit spreadsheet data.</p>
+<h3>Can I run BidFlat Auditor offline without any backend or bundler?</h3><p>Yes. Download the MIT repository, run npm ci once to copy fflate.js and generate sample.xlsx, and open index.html directly in Chrome. No build step or local web server is required.</p>
+<h3>Are third-party analytics, trackers, or external font CDNs loaded on the page?</h3><p>No. The page enforces default-src 'none' with same-origin assets only and serves local IBM Plex Sans Latin font files under the SIL Open Font License 1.1.</p>
+<h3>How does BidFlat handle dangerous Excel formulas or CSV formula injection?</h3><p>Excel formulas are never evaluated, and formula cells are marked for manual review. When exporting compliance-matrix.csv, any cell beginning with =, +, -, @ (including fullwidth variants), tab, or newline is prefixed with a single quote so spreadsheet software treats it as plain text.</p>
+</section>
+</div>
+</main>
+<footer class="band pair"><a href="../">BidFlat Auditor</a><a href="../sample.xlsx" download>Download sample.xlsx</a></footer>
+</body></html>
