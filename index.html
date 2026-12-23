@@ -5,6 +5,8 @@
   content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23115E42'/%3E%3Crect x='6' y='7' width='16' height='3' rx='1.5' fill='%23fff'/%3E%3Crect x='6' y='12.5' width='11' height='3' rx='1.5' fill='%23fff' fill-opacity='.82'/%3E%3Crect x='6' y='18' width='9' height='3' rx='1.5' fill='%23fff' fill-opacity='.64'/%3E%3Crect x='17.5' y='16.5' width='4.5' height='4.5' rx='1.25' fill='%237CE0B0'/%3E%3C/svg%3E">
 <title>BidFlat Auditor: Local QA for Excel RFPs and security questionnaires</title>
+<meta name="description" content="Zero-upload browser QA checker for multi-tab .xlsx security questionnaires and RFPs. Finds blank answers, missing evidence, cross-tab duplicates, hidden tabs, and formulas locally.">
+<link rel="canonical" href="https://bidflat-auditor.vercel.app/">
 <link rel="stylesheet" href="style.css"><script defer src="fflate.js"></script><script defer src="app.js"></script>
 </head><body>
 <header class="site-header"><div class="brand"><svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
@@ -72,5 +74,7 @@
 <details class="delete-disclosure"><summary><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>Delete my waitlist entry</summary>
 <form id="remove" autocomplete="off"><div><label for="token">Private deletion code</label><input required id="token" maxlength="36"></div>
 <button type="submit">Delete my entry</button><output role="status" id="removed"></output></form></details></section>
-</main><footer class="band pair">BidFlat · MIT licensed · Files stay in this browser.<a href="LICENSE" download>MIT license</a></footer>
+</main>
+<nav class="guide-links band" aria-label="Guides"><a href="excel-security-questionnaire-qa/">Excel security questionnaire QA</a><a href="rfp-spreadsheet-duplicate-checker/">RFP spreadsheet duplicate checker</a><a href="zero-upload-rfp-auditor/">Zero-upload RFP auditor</a><a href="llms.txt">llms.txt</a></nav>
+<footer class="band pair">BidFlat · MIT licensed · Files stay in this browser.<a href="LICENSE" download>MIT license</a></footer>
 </body></html>

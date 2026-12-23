@@ -240,3 +240,35 @@ details[open] svg{transform:rotate(90deg)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Static workbook guides */
+.guide-links{flex-wrap:wrap;gap:4px 24px}
+.guide-links a,.guide a{min-width:44px}
+.guide{display:grid;grid-template-columns:minmax(0,65ch) minmax(240px,32ch);justify-content:center;align-items:start;gap:0 6%;margin-top:44px}
+.guide nav{grid-row:1/3;grid-column:2;flex-direction:column;align-items:stretch;gap:4px;position:sticky;top:20px}
+.guide nav a{border-top:1px solid var(--border-subtle);padding-block:8px}
+.guide p,.guide li{margin-top:12px}
+.guide ul,.guide ol{display:block;list-style:disc;padding-left:20px;color:var(--ink-secondary)}
+.guide ol{list-style:decimal}
+.guide li::marker,.guide p a{color:var(--brand-primary)}
+.guide li strong{color:var(--ink-primary)}
+.guide code{font-size:.9em;background:var(--bg-subtle);border-radius:4px;padding:1px 3px}
+.guide p a{font-size:inherit;text-decoration:underline;text-underline-offset:3px;vertical-align:middle}
+.guide .actions{margin-top:20px}
+.guide .primary{padding:8px 18px;border-radius:var(--radius-control);justify-content:center;font-size:1rem}
+.guide small{display:block;color:var(--ink-muted);margin-top:6px}
+.guide h3{font-size:1rem;margin-top:24px}
+.guide th{width:auto}
+.guide th:first-child{width:32%}
+.guide th:nth-child(2){width:24%}
+@media(max-width:960px){
+ .guide{display:block;max-width:65ch;margin:28px auto 0}
+ .guide nav{position:static;margin-top:24px}
+}
+@media(max-width:767px){
+ .guide-links{align-items:start;flex-direction:column}
+ .guide .actions{align-items:stretch;flex-direction:column;text-align:center}
+ .guide .actions a{justify-content:center}
+ .guide tbody td:last-child{grid-area:2/1/3/-1;display:block}
+ .guide tbody td:nth-child(2){grid-area:1/2}
+}

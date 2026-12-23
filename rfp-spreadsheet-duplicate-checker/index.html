@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23115E42'/%3E%3Crect x='6' y='7' width='16' height='3' rx='1.5' fill='%23fff'/%3E%3Crect x='6' y='12.5' width='11' height='3' rx='1.5' fill='%23fff' fill-opacity='.82'/%3E%3Crect x='6' y='18' width='9' height='3' rx='1.5' fill='%23fff' fill-opacity='.64'/%3E%3Crect x='17.5' y='16.5' width='4.5' height='4.5' rx='1.25' fill='%237CE0B0'/%3E%3C/svg%3E">
+<title>RFP Spreadsheet Duplicate Checker &amp; CSV | BidFlat Auditor</title>
+<meta name="description" content="Spot repeated questions across tabs in multi-sheet .xlsx RFPs and export a formula-safe compliance matrix CSV locally in your browser.">
+<link rel="canonical" href="https://bidflat-auditor.vercel.app/rfp-spreadsheet-duplicate-checker/">
+<link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How does BidFlat Auditor match duplicate questions across tabs?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It normalizes each non-formula question using Unicode NFKC, lowercasing, and collapsing punctuation and extra spacing. If the same normalized question appears on two or more distinct tabs, it counts it once in the summary and flags every matching row with a Cross-tab duplicate badge and Yes in CSV export."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will it catch reworded or paraphrased duplicate questions?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Matching is deterministic and local without an LLM, so reworded questions with different wording may be missed. It catches exact normalized repeats across tabs, including differences in capitalization, punctuation, or spacing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it flag duplicate questions repeated inside the same single tab?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Duplicate detection specifically checks for questions repeated across two or more different tabs."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Export matrix CSV export only my filtered rows or the whole workbook?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Export matrix CSV exports all parsed rows from every read tab, regardless of active UI filters, across 8 columns (Sheet, Row, Question, Answer, Evidence, Status, Domain, Cross-tab duplicate), with formula prefixes escaped."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does BidFlat modify or overwrite my original .xlsx file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Your workbook is read in browser memory only. BidFlat never edits your .xlsx file and never uploads it to a server."
+      }
+    }
+  ]
+}
+</script>
+</head><body>
+<header class="site-header"><a class="brand" href="../"><svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+  <rect width="28" height="28" rx="6" fill="#115E42"/>
+  <rect x="6" y="7" width="16" height="3" rx="1.5" fill="#FFFFFF"/>
+  <rect x="6" y="12.5" width="11" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.82"/>
+  <rect x="6" y="18" width="9" height="3" rx="1.5" fill="#FFFFFF" fill-opacity="0.64"/>
+  <rect x="17.5" y="16.5" width="4.5" height="4.5" rx="1.25" fill="#7CE0B0"/>
+</svg>
+<strong>BidFlat</strong><span>Zero-upload browser audit</span></a>
+<nav aria-label="Primary"><a href="https://github.com/amarpatel-svg/bidflat-auditor">GitHub (MIT)</a><a href="../#waitlist">Waitlist</a></nav></header>
+<main class="guide">
+<div>
+<h1>Find duplicate questions across multi-tab Excel RFPs</h1>
+<p>Large commercial RFPs and vendor due diligence workbooks regularly ask the same question on two different tabs, such as privileged access on both <code>Security</code> and <code>Operations</code>, or data encryption on both <code>Security</code> and <code>Procurement</code>. When two team members fill those sheets independently, mismatched or half-blank answers slow down procurement review.</p>
+<div class="actions"><a class="primary" href="../">Run a Cross-Tab Duplicate Check</a><a href="https://github.com/amarpatel-svg/bidflat-auditor">Inspect MIT Source</a></div>
+<small>(zero upload, includes 3-tab sample)</small>
+</div>
+<nav aria-label="On this page" class="panel"><strong>On this page</strong>
+<a href="#part-1">Why cross-tab RFP duplicates slip past Excel filters</a>
+<a href="#part-2">How BidFlat detects cross-tab repeats and builds the matrix</a>
+<a href="#part-3">Honest limits on duplicate detection</a>
+<a href="#part-4">Verify on the built-in 3-tab sample</a>
+<a href="#faq">Frequently asked questions</a></nav>
+<div class="guide-body">
+<section class="band" id="part-1"><h2>Why cross-tab RFP duplicates slip past Excel filters</h2>
+<ul>
+<li><strong>Sheet-by-sheet filters miss cross-tab repeats:</strong> Excel's built-in Duplicate Values rule checks only the selected range on one sheet, so identical prompts copied into a second or third worksheet stay invisible.</li>
+<li><strong>Punctuation and spacing noise hide exact matches:</strong> One tab ends a question with a question mark or trailing space while another tab omits it (<code>"Who approves privileged access?"</code> vs <code>"Who approves privileged access"</code>).</li>
+<li><strong>Reviewers need one flat view before sign-off:</strong> Switching across ten tabs to confirm every repeated question has a consistent answer and evidence reference takes manual cross-checking unless rows are flattened into a single compliance matrix.</li>
+</ul>
+</section>
+<section class="band" id="part-2"><h2>How BidFlat detects cross-tab repeats and builds the matrix</h2>
+<ul>
+<li><strong>Normalized cross-tab matching:</strong> BidFlat normalizes every non-formula question string using Unicode <code>NFKC</code>, lowercasing, and collapsing Unicode punctuation and whitespace. Any distinct normalized question found on two or more read tabs is counted in the summary bar and marked <code>Cross-tab duplicate</code>.</li>
+<li><strong>Inline answer and evidence comparison:</strong> Turn on the <strong>Duplicates only</strong> toggle (or combine it with Search, Tab, Status, and six keyword-suggested domain filters) to inspect repeated rows side by side with inline Answer and Evidence previews.</li>
+<li><strong>Clean text parsing for real workbooks:</strong> Resolves actual worksheet tab names, decodes Excel boolean cells (<code>TRUE</code>/<code>FALSE</code>), strips phonetic <code>&lt;rPh&gt;</code> annotations from shared strings, and ignores empty-string template formula rows in the question column.</li>
+<li><strong>8-column formula-safe CSV export:</strong> Click <strong>Export matrix CSV</strong> to download <code>compliance-matrix.csv</code> containing every parsed row across all read tabs (<code>Sheet</code>, <code>Row</code>, <code>Question</code>, <code>Answer</code>, <code>Evidence</code>, <code>Status</code>, <code>Domain</code>, <code>Cross-tab duplicate</code>). Leading <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> (including fullwidth variants), tabs, and newlines are prefixed with <code>'</code> to neutralize CSV formula injection.</li>
+</ul>
+</section>
+<section class="band" id="part-3"><h2>Honest limits on duplicate detection</h2>
+<ul>
+<li><strong>Cross-tab exact normalized matches only:</strong> Reworded near-duplicates (for example, <code>"Do you encrypt data at rest?"</code> vs <code>"Describe your encryption controls for stored customer records"</code>) may be missed because matching is deterministic and does not use an LLM.</li>
+<li><strong>Single-tab repeats are not flagged:</strong> Duplicate detection counts questions appearing across two or more distinct tabs. Repeated lines inside the same single sheet are not flagged.</li>
+<li><strong>Formula questions are excluded from duplicate matching:</strong> If a question cell itself contains an Excel formula, it is flagged <code>Formula, check manually</code> and excluded from duplicate grouping.</li>
+<li><strong>Full-matrix CSV export:</strong> Exporting <code>compliance-matrix.csv</code> always outputs all parsed rows from every read sheet regardless of active UI filters.</li>
+</ul>
+</section>
+<section class="band" id="part-4"><h2>Verify on the built-in 3-tab sample</h2>
+<p>Open <a href="../">BidFlat Auditor</a> and select <strong>Run 3-tab sample audit</strong> (or download <a href="../sample.xlsx"><code>sample.xlsx</code></a>) to see two cross-tab duplicates flagged immediately: <code>"Is customer data encrypted at rest?"</code> (<code>Security</code> row 2 and <code>Procurement</code> row 3) and <code>"Who approves privileged access"</code> (<code>Security</code> row 3 and <code>Operations</code> row 7). Source code is MIT-licensed on <a href="https://github.com/amarpatel-svg/bidflat-auditor">GitHub</a>.</p>
+</section>
+<section class="band" id="faq"><h2>Frequently asked questions</h2>
+<h3>How does BidFlat Auditor match duplicate questions across tabs?</h3><p>It normalizes each non-formula question using Unicode NFKC, lowercasing, and collapsing punctuation and extra spacing. If the same normalized question appears on two or more distinct tabs, it counts it once in the summary and flags every matching row with a Cross-tab duplicate badge and Yes in CSV export.</p>
+<h3>Will it catch reworded or paraphrased duplicate questions?</h3><p>No. Matching is deterministic and local without an LLM, so reworded questions with different wording may be missed. It catches exact normalized repeats across tabs, including differences in capitalization, punctuation, or spacing.</p>
+<h3>Does it flag duplicate questions repeated inside the same single tab?</h3><p>No. Duplicate detection specifically checks for questions repeated across two or more different tabs.</p>
+<h3>Does Export matrix CSV export only my filtered rows or the whole workbook?</h3><p>Export matrix CSV exports all parsed rows from every read tab, regardless of active UI filters, across 8 columns (Sheet, Row, Question, Answer, Evidence, Status, Domain, Cross-tab duplicate), with formula prefixes escaped.</p>
+<h3>Does BidFlat modify or overwrite my original .xlsx file?</h3><p>No. Your workbook is read in browser memory only. BidFlat never edits your .xlsx file and never uploads it to a server.</p>
+</section>
+</div>
+</main>
+<footer class="band pair"><a href="../">BidFlat Auditor</a><a href="../sample.xlsx" download>Download sample.xlsx</a></footer>
+</body></html>
