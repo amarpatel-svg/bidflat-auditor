@@ -69,26 +69,26 @@
 <main class="guide">
 <div>
 <h1>Pre-submission QA for Excel security questionnaires</h1>
-<p>Before sending a multi-tab <code>.xlsx</code> security questionnaire back to a prospect's InfoSec team, a mechanical review catches the gaps that trigger avoidable follow-up emails: skipped rows, answered rows missing a policy citation on tabs that expect evidence, conflicting answers to the same question repeated on two tabs, hidden sheets, and unreviewed formula cells.</p>
+<p>Before sending a multi-tab <code>.xlsx</code> security questionnaire to a prospect's InfoSec team, run one mechanical pass for the mistakes that trigger follow-up emails. Check for skipped rows, missing policy citations on tabs that ask for evidence, repeated questions across tabs, hidden sheets, and unreviewed formula cells.</p>
 <div class="actions"><a class="primary" href="../">Open BidFlat Auditor</a><a href="https://github.com/amarpatel-svg/bidflat-auditor">View MIT Source on GitHub</a></div>
 <small>(zero login, zero upload, includes a 1-click 3-tab sample)</small>
 </div>
 <nav aria-label="On this page" class="panel"><strong>On this page</strong>
 <a href="#part-1">Where manual spreadsheet checks break down</a>
 <a href="#part-2">Deterministic checks BidFlat Auditor runs locally</a>
-<a href="#part-3">Honest scope and limits</a>
+<a href="#part-3">Scope and limits</a>
 <a href="#part-4">Try it without a live workbook</a>
 <a href="#faq">Frequently asked questions</a></nav>
 <div class="guide-body">
 <section class="band" id="part-1"><h2>Where manual spreadsheet checks break down</h2>
 <ul>
-<li><strong>Multi-SME edits leave silent holes:</strong> Engineering fills the infrastructure tab, security fills IAM, and legal fills privacy, leaving blank cells or missing evidence links scattered across sheets.</li>
+<li><strong>Multi-owner edits leave gaps:</strong> Engineering fills infrastructure, security fills IAM, and legal fills privacy, so blank cells and missing evidence links slip in across sheets.</li>
 <li><strong>Evidence columns vary by tab:</strong> Some sheets ask for a policy reference or artifact link while others are simple two-column question/answer tabs. Generic checklists either miss empty evidence cells or flood two-column sheets with false warnings.</li>
 <li><strong>Pasted formulas and hidden tabs slip through:</strong> Copy-pasting from an internal master workbook can leave raw Excel formulas (<code>&lt;f&gt;</code>) or overlooked hidden tabs inside the file you email to a buyer.</li>
 </ul>
 </section>
 <section class="band" id="part-2"><h2>Deterministic checks BidFlat Auditor runs locally</h2>
-<p>BidFlat Auditor reads unencrypted <code>.xlsx</code> files up to 5 MB (12 MB expanded XML safety limit) completely in browser memory using bundled <code>fflate</code> (MIT) and native <code>DOMParser</code>. No file bytes leave your device.</p>
+<p>BidFlat Auditor reads unencrypted <code>.xlsx</code> files up to 5 MB (12 MB expanded XML safety limit) in browser memory using bundled <code>fflate</code> (MIT) and native <code>DOMParser</code>. No file bytes leave your device.</p>
 <ul>
 <li><strong>Tab coverage report:</strong> Resolves real Excel tab names from <code>xl/workbook.xml</code> and <code>xl/_rels/workbook.xml.rels</code>, skips <code>hidden</code> and <code>veryHidden</code> tabs while listing them explicitly in <strong>Tab coverage</strong>, and shows which sheets were skipped for lacking matching headers.</li>
 <li><strong>Per-tab evidence awareness:</strong> Detects optional Evidence/Reference/Source columns per sheet. Missing evidence only triggers on tabs that have an evidence column; answered rows on two-column tabs move straight to <code>Verify</code>.</li>
@@ -97,8 +97,8 @@
 <li><strong>Formula-safe matrix export:</strong> Downloads all parsed rows (regardless of active UI filters) as an 8-column <code>compliance-matrix.csv</code> (<code>Sheet</code>, <code>Row</code>, <code>Question</code>, <code>Answer</code>, <code>Evidence</code>, <code>Status</code>, <code>Domain</code>, <code>Cross-tab duplicate</code>) with ASCII and fullwidth formula prefixes (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, newline) escaped.</li>
 </ul>
 </section>
-<section class="band" id="part-3"><h2>Honest scope and limits</h2>
-<div class="review-table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">Supported in BidFlat v2.0</th><th scope="col">Notes</th></tr></thead><tbody>
+<section class="band" id="part-3"><h2>Scope and limits</h2>
+<div class="review-table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">Supported in BidFlat</th><th scope="col">Notes</th></tr></thead><tbody>
 <tr><td>Presence checks for answers and evidence</td><td>Yes</td><td>Presence only; placeholder text like <code>TBD</code> counts as filled until reviewed</td></tr>
 <tr><td>Cross-tab duplicate question detection</td><td>Yes</td><td>Exact normalized text (<code>NFKC</code>, lowercase, punctuation/whitespace collapsed) across 2+ tabs</td></tr>
 <tr><td>Formula cell flagging</td><td>Yes</td><td>Flags <code>&lt;f&gt;</code> cells for manual review; a blank answer with an evidence formula shows <code>Missing answer</code>; never evaluates formulas</td></tr>

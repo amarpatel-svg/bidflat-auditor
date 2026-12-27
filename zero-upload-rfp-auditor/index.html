@@ -69,15 +69,15 @@
 <main class="guide">
 <div>
 <h1>Audit NDA-sensitive RFP spreadsheets with zero file upload</h1>
-<p>Prospect RFPs and enterprise security questionnaires are usually covered by mutual NDAs and contain internal architecture notes, policy references, and commercial pricing. Uploading those spreadsheets to a third-party cloud service or installing an unapproved binary just to run a pre-submission QA check creates unnecessary security review friction.</p>
+<p>Prospect RFPs and enterprise security questionnaires are usually covered by mutual NDAs and contain internal architecture notes, policy references, and commercial pricing. Uploading those spreadsheets to a third-party cloud service or installing an unapproved binary just to run a pre-submission QA check triggers a vendor review you do not need.</p>
 <div class="actions"><a class="primary" href="../">Open Zero-Upload Auditor</a><a href="https://github.com/amarpatel-svg/bidflat-auditor">Clone MIT Repo for Offline Use</a></div>
 <small>(verifiable in browser Network panel)</small>
 </div>
 <nav aria-label="On this page" class="panel"><strong>On this page</strong>
 <a href="#part-1">Verifiable client-side security model</a>
-<a href="#part-2">Run completely offline from local files</a>
+<a href="#part-2">Run offline from local files</a>
 <a href="#part-3">Exact boundary for the optional waitlist</a>
-<a href="#part-4">Honest limits</a>
+<a href="#part-4">Scope and limits</a>
 <a href="#faq">Frequently asked questions</a></nav>
 <div class="guide-body">
 <section class="band" id="part-1"><h2>Verifiable client-side security model</h2>
@@ -89,7 +89,7 @@
 <li><strong>CSV injection protection:</strong> Exported <code>compliance-matrix.csv</code> cells starting with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> (both ASCII and fullwidth Unicode equivalents), tabs, or line breaks are prefixed with a single quote (<code>'</code>).</li>
 </ul>
 </section>
-<section class="band" id="part-2"><h2>Run completely offline from local files</h2>
+<section class="band" id="part-2"><h2>Run offline from local files</h2>
 <p>If your security policy requires running locally without opening a hosted page:</p>
 <ol>
 <li>Clone or download <code>https://github.com/amarpatel-svg/bidflat-auditor</code> (MIT license).</li>
@@ -104,10 +104,10 @@
 <li><strong>Self-service deletion and expiry:</strong> Entries expire after 365 days and return a private UUID deletion code so you can remove your entry immediately under <strong>Delete my waitlist entry</strong>. On local <code>file://</code> opens, the waitlist form refuses to submit and sends nothing.</li>
 </ul>
 </section>
-<section class="band" id="part-4"><h2>Honest limits</h2>
+<section class="band" id="part-4"><h2>Scope and limits</h2>
 <ul>
 <li><strong>Trusted workbooks only:</strong> Designed for trusted, unencrypted <code>.xlsx</code> workbooks up to 5 MB. Do not use it to inspect untrusted or password-protected files.</li>
-<li><strong>QA presence checks, not AI drafting:</strong> Flags missing answers, missing evidence (on tabs with an evidence column), cross-tab duplicates, hidden tabs, and formula cells. It does not draft responses or verify compliance accuracy.</li>
+<li><strong>Presence checks only:</strong> Flags missing answers, missing evidence (on tabs with an evidence column), cross-tab duplicates, hidden tabs, and formula cells. It does not draft responses or verify compliance accuracy.</li>
 </ul>
 </section>
 <section class="band" id="faq"><h2>Frequently asked questions</h2>

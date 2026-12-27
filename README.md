@@ -1,4 +1,4 @@
-# BidFlat Auditor v2
+# BidFlat Auditor
 
 Check Excel security questionnaires and commercial RFPs before handing them to a reviewer. Find gaps, spot repeated questions across tabs and export a compliance matrix without uploading the workbook.
 
