@@ -272,3 +272,12 @@ details[open] svg{transform:rotate(90deg)}
  .guide tbody td:last-child{grid-area:2/1/3/-1;display:block}
  .guide tbody td:nth-child(2){grid-area:1/2}
 }
+
+@media (max-width: 640px) {
+  .site-header { flex-wrap: wrap; gap: 0 8px; }
+  .site-header nav { gap: 12px; }
+  .site-header nav a { padding-inline: 4px; }
+  .dropzone b, .dropzone, .guide h1 { text-wrap: balance; }
+  .dropzone, .rule, .guide small, .review-table-wrap table { font-size: .9375rem; }
+  .guide-links a { width: 100%; border-bottom: 1px solid var(--border-subtle); }
+}
